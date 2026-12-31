@@ -45,7 +45,7 @@ if [ "$LEVEL" = 1 ]; then
 else
     # Levels past the first are only reachable with the level list unlocked, which the
     # credits cheat does; see tools/passthrough/enter-level-n.sh.
-    "$ROOT/tools/passthrough/enter-level-n.sh" "$LEVEL" 4 || echo "   (menu click reported a problem)"
+    "$ROOT/tools/passthrough/enter-level-n.sh" "$LEVEL" 6 || echo "   (menu click reported a problem)"
 fi
 
 for _ in $(seq 1 120); do
