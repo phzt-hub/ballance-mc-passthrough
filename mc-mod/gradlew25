@@ -1,6 +1,49 @@
 #!/bin/bash
-# mcmod 工程专用 wrapper：强制用 Java 25 跑 Gradle。
-# 原因：~/.gradle/gradle.properties 全局 pin 了 java-21（给 Android 工程），
+# mcmod 工程专用 wrapper：强制用 Java 25+ 跑 Gradle。
+# 原因：~/.gradle/gradle.properties 可能全局 pin 了旧版本 JDK，
 # 而 fabric-loom 1.18+ 要求 daemon 本身就是 Java 25+。
+set -euo pipefail
+
 cd "$(dirname "$0")"
-exec ./gradlew -Dorg.gradle.java.home=/usr/lib/jvm/jdk-25.0.4.1-oracle-x64 "$@"
+
+java_major() {
+    local bin="$1/bin/java"
+    [ -x "$bin" ] || return 1
+    local ver
+    ver="$("$bin" -version 2>&1 | sed -n 's/.*version "\([0-9][0-9]*\).*/\1/p' | head -1)"
+    [ -n "$ver" ] && [ "$ver" -ge 25 ]
+}
+
+JDK25=""
+if [ -n "${JAVA25_HOME:-}" ] && [ -x "$JAVA25_HOME/bin/java" ]; then
+    JDK25="$JAVA25_HOME"
+elif [ -x /usr/lib/jvm/jdk-25.0.4.1-oracle-x64/bin/java ]; then
+    JDK25=/usr/lib/jvm/jdk-25.0.4.1-oracle-x64
+elif [ -x /usr/lib/jvm/java-25-openjdk-amd64/bin/java ]; then
+    JDK25=/usr/lib/jvm/java-25-openjdk-amd64
+else
+    for candidate in /usr/lib/jvm/*25*; do
+        if [ -x "$candidate/bin/java" ]; then
+            JDK25="$candidate"
+            break
+        fi
+    done
+fi
+
+if [ -z "$JDK25" ] && [ -n "${JAVA_HOME:-}" ] && java_major "$JAVA_HOME"; then
+    JDK25="$JAVA_HOME"
+fi
+
+if [ -z "$JDK25" ] && command -v java >/dev/null 2>&1; then
+    sys_java="$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")"
+    if java_major "$sys_java"; then
+        JDK25="$sys_java"
+    fi
+fi
+
+if [ -z "$JDK25" ]; then
+    echo "error: JDK 25+ not found. Install openjdk-25-jdk or set JAVA25_HOME." >&2
+    exit 1
+fi
+
+exec ./gradlew -Dorg.gradle.java.home="$JDK25" "$@"

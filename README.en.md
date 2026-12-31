@@ -305,9 +305,11 @@ external/fetch-upstream.sh fetch upstream Ballanced / CKRenderEngine (not distri
 | MC-side mod jar | `cd mc-mod && ./gradlew25 build` → `mc-mod/build/libs/ballance_passthrough-1.0.0.jar` | `runtime\mc\mods\` |
 | Ballance-side `Player.exe` + plugin DLLs | `tools/windows/rebuild-pt.cmd` (scheduled task `bmc-pt`): configure → build → robocopy | `J:\bmc-project\runtime\{Bin,RenderEngines,…}` |
 
-The jar of the current build (`2ef805b`) is **12,581,522 bytes, md5 `2ffd92b70e2f6faa03550c7cc34784f8`**.
-The 2026-11-13 build has only been built on the dev machine and smoke-tested on Linux -- it is **not on the 128
-box yet** (that host was unreachable), which still runs the 11-08 `66bfb760...`.
+The current rebuild (2026-12-31 from `fcda964`, not deployed to the old Windows `128` host) produces a jar of
+**12,581,354 bytes, md5 `a4b624197039928c22835dcb470f01e2`** (containing all 13 `Level_01..13.zip` templates and
+13 `.bin` voxel files; `./gradlew25` now auto-detects JDK 25+ / `JAVA25_HOME` instead of hardcoding the old Oracle JDK
+path). The previous 2026-11-13 build (`2ef805b`, 12,581,522 bytes, md5 `2ffd92b70e2f6faa03550c7cc34784f8`) was likewise
+only verified on Linux.
 
 `rebuild-pt.cmd` copies only `.exe`/`.dll` into the runtime directory and **does not touch**
 `Player.ini` / `Minecraft.ini` / logs, so rebuilding never loses the settings in your panel. Note, per the upstream
@@ -344,11 +346,10 @@ repositories upstream, and what we change **cannot be committed into Ballanced i
 silently wipes it. So the patches are the only long-term record, and `tools/ballanced-patches/apply.sh` applies them
 back.
 
-**There is one known debt here**: `tools/ballanced-patches/Player.patch` was exported on 2026-11-08 14:45, and
-`Source/Player` then made two more commits at 17:02 and 17:39 (`9ebf664` / `99be8e9`, ball-aware local bounding
-box). **The real current delta is `git -C Source/Player diff e5073295..HEAD` (5,724 lines / 252,358 bytes)**, not the
-copy in the repo. To rebuild from a patch, use that command; when the archive gets refreshed is a matter of commit
-history.
+Synced on 2026-12-31: the ball local-bounding-box fix (`GetBoundingBox(TRUE)`, keeping the box rotation-invariant as
+the ball rolls so the size filter and Steve's ball-radius height don't drift) has been restored in
+`MinecraftCameraSync.cpp` and `MinecraftSteve.cpp` and re-exported into `tools/ballanced-patches/Player.patch`
+(5,595 lines), verified with clean `apply.sh` roundtrips and a full Linux build.
 
 ## 8. Upstream and license
 
@@ -356,8 +357,11 @@ history.
 ./external/fetch-upstream.sh          # by default fetches into ../Ballanced and ../CKRenderEngine
 ```
 
-- [doyaGu/Ballanced](https://github.com/doyaGu/Ballanced) (branch `sdl`, MIT) — a source-level reimplementation of the Ballance runtime, SDL3
-- [doyaGu/CKRenderEngine](https://github.com/doyaGu/CKRenderEngine) (branch `sdl`, Apache-2.0) — the Virtools CK2 render engine, with the SDL3 GPU rasterizer
+- [doyaGu/Ballanced](https://github.com/doyaGu/Ballanced) (pinned to `ececf94`, MIT; later `sdl` HEAD merged several submodules into `Source/NeMo2`) — a source-level reimplementation of the Ballance runtime, SDL3
+- [doyaGu/CKRenderEngine](https://github.com/doyaGu/CKRenderEngine) (pinned to `049c78b`, Apache-2.0) — the Virtools CK2 render engine, with the SDL3 GPU rasterizer
+
+`external/fetch-upstream.sh` initializes nested submodules with `--recursive` (`miniz`, `ivp`, `qhull`, `simde`,
+`stb`, etc.); override commits via `BALLANCED_COMMIT` / `CKRENDERENGINE_COMMIT` if needed.
 
 The upstream projects are decompiled / reimplemented Ballance code and **require a legitimate Ballance installation**;
 this repository contains no game assets. It holds only our own code and documentation, and upstream is always fetched by

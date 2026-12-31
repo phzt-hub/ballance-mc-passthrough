@@ -287,9 +287,7 @@ external/fetch-upstream.sh  拉上游 Ballanced / CKRenderEngine（不随本仓�
 | MC 侧 mod jar | `cd mc-mod && ./gradlew25 build` → `mc-mod/build/libs/ballance_passthrough-1.0.0.jar` | `runtime\mc\mods\` |
 | Ballance 侧 `Player.exe` + 插件 DLL | `tools/windows/rebuild-pt.cmd`（计划任务 `bmc-pt`）：configure → build → robocopy | `J:\bmc-project\runtime\{Bin,RenderEngines,…}` |
 
-当前构建（`2ef805b`）的 jar 是 **12,581,522 字节，md5 `2ffd92b70e2f6faa03550c7cc34784f8`**。
-2026-11-13 这份只在开发机构建并跑过 Linux 冒烟，**还没有铺到 128 上**（当时那台不可达），
-盘上仍是 11-08 的 `66bfb760…`。
+当前构建（2026-12-31 基于 `fcda964` 重建，未部署到旧 Windows `128`）的 jar 是 **12,581,354 字节，md5 `a4b624197039928c22835dcb470f01e2`**（包内含全部 13 个 `Level_01..13.zip` 模板与 13 个 `.bin` 体素文件；`./gradlew25` 已改为自动探测 JDK 25+ / `JAVA25_HOME`，不再硬编码旧机器的 Oracle JDK 路径）。此前 2026-11-13 的 `2ef805b` 构建为 12,581,522 字节（md5 `2ffd92b70e2f6faa03550c7cc34784f8`），同样仅在 Linux 侧验证过。
 
 `rebuild-pt.cmd` 只把 `.exe`/`.dll` 拷进运行目录，**不碰** `Player.ini` / `Minecraft.ini` /
 日志，所以重编不会丢你面板里的设置。注意按仓库作者自己的说明：**渲染器是插件不是主程序**，
@@ -323,10 +321,7 @@ Ballanced 的四个子模块（`Player` / `BuildingBlocks` / `RenderEngine` / `S
 在上游都是独立仓库，我们改的东西**提交不进 Ballanced 本身** —— `git submodule update`
 会把它们悄悄冲掉。所以补丁是唯一的长期记录，`tools/ballanced-patches/apply.sh` 负责贴回去。
 
-**这里有一个已知的欠账**：`tools/ballanced-patches/Player.patch` 是 2026-11-08 14:45 导出的，
-而 `Source/Player` 在 17:02 和 17:39 又提交了两次（`9ebf664` / `99be8e9`，认球的局部包围盒）。
-**当前真正的增量是 `git -C Source/Player diff e5073295..HEAD`（5,724 行 / 252,358 字节）**，
-不是仓库里那份。要用补丁重建，请以这条命令为准；归档什么时候刷新见提交历史。
+已于 2026-12-31 对齐：认球的局部包围盒改动（`GetBoundingBox(TRUE)`，避免球滚动时世界包围盒膨胀导致尺寸校验误判或身高抖动）已补回 `MinecraftCameraSync.cpp` 与 `MinecraftSteve.cpp` 并重新导出到 `tools/ballanced-patches/Player.patch`（5,595 行），通过 `apply.sh` 往返验证且在 Linux 上完整编通。
 
 ## 8. 上游与许可
 
@@ -334,8 +329,10 @@ Ballanced 的四个子模块（`Player` / `BuildingBlocks` / `RenderEngine` / `S
 ./external/fetch-upstream.sh          # 默认拉到 ../Ballanced 与 ../CKRenderEngine
 ```
 
-- [doyaGu/Ballanced](https://github.com/doyaGu/Ballanced)（branch `sdl`，MIT）—— 源码级复刻的 Ballance 运行时，SDL3
-- [doyaGu/CKRenderEngine](https://github.com/doyaGu/CKRenderEngine)（branch `sdl`，Apache-2.0）—— Virtools CK2 渲染引擎，带 SDL3 GPU 光栅器
+- [doyaGu/Ballanced](https://github.com/doyaGu/Ballanced)（默认固定在 `ececf94`，MIT；上游 `sdl` 分支 HEAD 后来把多个子模块合并进了 `Source/NeMo2`）—— 源码级复刻的 Ballance 运行时，SDL3
+- [doyaGu/CKRenderEngine](https://github.com/doyaGu/CKRenderEngine)（默认固定在 `049c78b`，Apache-2.0）—— Virtools CK2 渲染引擎，带 SDL3 GPU 光栅器
+
+`external/fetch-upstream.sh` 使用 `--recursive` 拉取全部嵌套子模块（`miniz`、`ivp`、`qhull`、`simde`、`stb` 等），如需覆盖提交可传 `BALLANCED_COMMIT` / `CKRENDERENGINE_COMMIT`。
 
 上游是 Ballance 的反编译/复刻代码，**需要正版 Ballance 资产**，本仓库不含任何游戏资源。
 本仓库只放自己的代码与文档，上游一律按脚本拉取（不 vendored、不改别人的 LICENSE）。

@@ -1250,10 +1250,10 @@ index 3b54c38..5526b84 100644
  #endif /* PLAYER_GAMEPLAYER_H */
 diff --git a/src/MinecraftCameraSync.cpp b/src/MinecraftCameraSync.cpp
 new file mode 100644
-index 0000000..bb27d81
+index 0000000..b9c6779
 --- /dev/null
 +++ b/src/MinecraftCameraSync.cpp
-@@ -0,0 +1,1076 @@
+@@ -0,0 +1,1078 @@
 +#include "MinecraftCameraSync.h"
 +
 +#include "MinecraftSettings.h"
@@ -1702,7 +1702,9 @@ index 0000000..bb27d81
 +        if (!entity) continue;
 +        const char *name = entity->GetName();
 +        if (!name || !name_is_ball(name)) continue;
-+        const VxBbox box = entity->GetBoundingBox(FALSE);
++        // Local bounding box stays ~4x4x4 as the ball rolls; the world AABB
++        // bloats under rotation and can miss the size check.
++        const VxBbox box = entity->GetBoundingBox(TRUE);
 +        if (!box.IsValid()) continue;
 +        const VxVector size = box.GetSize();
 +        if (fabsf(size.x - 4.0f) > 1.0f || fabsf(size.z - 4.0f) > 1.0f) continue;
@@ -2289,7 +2291,7 @@ index 0000000..bb27d81
 +        for (CKObject **it = all.Begin(); it != all.End(); ++it) {
 +            CK3dEntity *each = (CK3dEntity *)*it;
 +            if (!each || !name_is_ball(each->GetName())) continue;
-+            const VxBbox box = each->GetBoundingBox(FALSE);
++            const VxBbox box = each->GetBoundingBox(TRUE);
 +            VxVector pos(0.0f, 0.0f, 0.0f);
 +            each->GetPosition(&pos);
 +            ++ballLike;
@@ -3949,10 +3951,10 @@ index 0000000..527d91c
 +#endif // PLAYER_MINECRAFTSETTINGS_H
 diff --git a/src/MinecraftSteve.cpp b/src/MinecraftSteve.cpp
 new file mode 100644
-index 0000000..b43ff32
+index 0000000..d328b18
 --- /dev/null
 +++ b/src/MinecraftSteve.cpp
-@@ -0,0 +1,1240 @@
+@@ -0,0 +1,1243 @@
 +#include "MinecraftSteve.h"
 +
 +#include "MinecraftSettings.h"
@@ -4582,7 +4584,8 @@ index 0000000..b43ff32
 +        m_Ball->GetPosition(&ballPosition);
 +        // The ball's centre sits one radius above the track; Steve's feet go on
 +        // the track underneath it.
-+        const VxBbox box = m_Ball->GetBoundingBox(FALSE);
++        // Local box avoids radius oscillation from world AABB bloat while rolling.
++        const VxBbox box = m_Ball->GetBoundingBox(TRUE);
 +        const float radius = box.GetSize().y > 0.01f ? box.GetSize().y * 0.5f : 2.0f;
 +        target = VxVector(ballPosition.x, ballPosition.y - radius, ballPosition.z);
 +    }
@@ -4907,7 +4910,9 @@ index 0000000..b43ff32
 +        // Both kinds are one ball across (docs/scale-calibration.md: 4.00 units).
 +        // Anything that is not is a piece, a frame or a pickup that borrowed the
 +        // word "ball".
-+        const VxBbox box = entity->GetBoundingBox(FALSE);
++        // Local bounding box stays ~4x4x4 as the ball rolls; the world AABB
++        // bloats under rotation and can miss the size check.
++        const VxBbox box = entity->GetBoundingBox(TRUE);
 +        if (!box.IsValid()) continue;
 +        const VxVector size = box.GetSize();
 +        if (fabsf(size.x - 4.0f) > 1.0f || fabsf(size.z - 4.0f) > 1.0f) continue;
@@ -4925,7 +4930,7 @@ index 0000000..b43ff32
 +
 +    if (best) {
 +        if (m_Ball != best) {
-+            const VxVector size = best->GetBoundingBox(FALSE).GetSize();
++            const VxVector size = best->GetBoundingBox(TRUE).GetSize();
 +            log_line("following \"%s\" (size %.2f x %.2f x %.2f, score %.0f)", best->GetName(),
 +                     size.x, size.y, size.z, bestScore);
 +        }

@@ -18,7 +18,7 @@ set -uo pipefail
 
 export DISPLAY=${DISPLAY:-:99}
 LEVEL=${1:-1}
-BEFORE=${2:-5}
+BEFORE=${2:-6}
 
 if ! [[ "$LEVEL" =~ ^[0-9]+$ ]] || [ "$LEVEL" -lt 1 ] || [ "$LEVEL" -gt 13 ]; then
     echo "enter-level-n: level must be 1..13, got '$LEVEL'" >&2
@@ -30,6 +30,10 @@ if [ -z "${window:-}" ]; then
     echo "enter-level-n: no Ballance window on $DISPLAY" >&2
     exit 1
 fi
+
+# Raise Ballance above Minecraft (no window manager under Xvfb, matching enter-level.sh).
+xdotool windowraise "$window" 2>/dev/null
+sleep 1
 
 read -r wx wy <<<"$(xwininfo -id "$window" | awk '
     /Absolute upper-left X/ { x = $4 }
